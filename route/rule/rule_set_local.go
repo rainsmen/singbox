@@ -11,6 +11,7 @@ import (
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/common/srs"
 	C "github.com/sagernet/sing-box/constant"
+	"github.com/sagernet/sing-box/nekoutils"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
@@ -54,6 +55,23 @@ func NewLocalRuleSet(ctx context.Context, logger logger.Logger, tag string, opti
 			return nil, err
 		}
 	} else {
+		for prefix, load := range map[string]func(string) ([]option.HeadlessRule, error){
+			"geoip:":   nekoutils.GetGeoIPHeadlessRules,
+			"geosite:": nekoutils.GetGeoSiteHeadlessRules,
+		} {
+			if !strings.HasPrefix(options.LocalOptions.Path, prefix) {
+				continue
+			}
+			rules, err := load(strings.TrimPrefix(options.LocalOptions.Path, prefix))
+			if err != nil {
+				return nil, err
+			}
+			err = ruleSet.reloadRules(rules)
+			if err != nil {
+				return nil, err
+			}
+			return ruleSet, nil
+		}
 		filePath := filemanager.BasePath(ctx, strings.ReplaceAll(options.LocalOptions.Path, C.RuleSetTagPlaceholder, tag))
 		filePath, _ = filepath.Abs(filePath)
 		err := ruleSet.reloadFile(filePath)
