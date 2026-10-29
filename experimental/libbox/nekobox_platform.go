@@ -17,7 +17,6 @@ import (
 // ("netlink socket in Android is banned by Google").
 func RegisterPlatformInterface(ctx context.Context, platformInterface PlatformInterface) {
 	service.MustRegister[adapter.PlatformInterface](ctx, &platformInterfaceWrapper{
-		iif:       platformInterface,
-		useProcFS: platformInterface.UseProcFS(),
+		iif: platformInterface,
 	})
 }
